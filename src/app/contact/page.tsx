@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle } from "lucide-react";
 
@@ -13,10 +14,19 @@ export default function ContactPage() {
   });
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle form submission
-    setSubmitted(true);
+    try {
+      const res = await fetch("/api/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ _formType: "Contact Us", ...formData }),
+      });
+      if (!res.ok) throw new Error("Submit failed");
+      setSubmitted(true);
+    } catch {
+      alert("Something went wrong. Please try again.");
+    }
   };
 
   return (
@@ -117,6 +127,7 @@ export default function ContactPage() {
                           Full Name *
                         </label>
                         <input
+                          name="full_name"
                           type="text"
                           required
                           value={formData.name}
@@ -130,6 +141,7 @@ export default function ContactPage() {
                           Email Address *
                         </label>
                         <input
+                          name="email_address"
                           type="email"
                           required
                           value={formData.email}
@@ -145,6 +157,7 @@ export default function ContactPage() {
                           Phone Number
                         </label>
                         <input
+                          name="phone_number"
                           type="tel"
                           value={formData.phone}
                           onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -157,6 +170,7 @@ export default function ContactPage() {
                           Subject *
                         </label>
                         <select
+                          name="subject"
                           required
                           value={formData.subject}
                           onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
@@ -176,6 +190,7 @@ export default function ContactPage() {
                         Message *
                       </label>
                       <textarea
+                        name="message"
                         required
                         rows={5}
                         value={formData.message}
@@ -208,19 +223,19 @@ export default function ContactPage() {
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { title: "Report a Claim", desc: "File or check on a claim" },
-              { title: "Make a Payment", desc: "Pay your premium online" },
-              { title: "Policy Changes", desc: "Update your coverage" },
-              { title: "Get ID Card", desc: "Request proof of insurance" },
+              { title: "Report a Claim", desc: "File or check on a claim", href: "/report-a-claim" },
+              { title: "Policy Changes", desc: "Update your coverage", href: "/policy-changes" },
+              { title: "Proof of Insurance", desc: "Request an ID card or certificate", href: "/proof-of-insurance" },
+              { title: "Free Consultation", desc: "Talk with a licensed agent", href: "/free-consultation" },
             ].map((service, i) => (
-              <a
+              <Link
                 key={i}
-                href="tel:6305500150"
+                href={service.href}
                 className="bg-white rounded-xl p-6 text-center hover:shadow-lg transition-shadow border border-gray-200"
               >
                 <h3 className="font-semibold text-gray-900 mb-2">{service.title}</h3>
                 <p className="text-sm text-gray-600">{service.desc}</p>
-              </a>
+              </Link>
             ))}
           </div>
         </div>

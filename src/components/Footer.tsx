@@ -24,55 +24,65 @@ export default function Footer() {
             </p>
           </div>
 
-          {/* Services */}
+          {/* Insurance */}
           <div>
-            <h4 className="font-semibold mb-4">Services</h4>
+            <h4 className="font-semibold mb-4">Insurance</h4>
             <ul className="space-y-3">
               <li>
-                <Link href="/quote" className="text-gray-400 hover:text-white text-sm transition-colors">
+                <Link href="/insurance/auto" className="text-gray-400 hover:text-white text-sm transition-colors">
                   Auto Insurance
                 </Link>
               </li>
               <li>
-                <Link href="/quote" className="text-gray-400 hover:text-white text-sm transition-colors">
+                <Link href="/insurance/home" className="text-gray-400 hover:text-white text-sm transition-colors">
                   Home Insurance
                 </Link>
               </li>
               <li>
-                <Link href="#contact" className="text-gray-400 hover:text-white text-sm transition-colors">
+                <Link href="/insurance/life" className="text-gray-400 hover:text-white text-sm transition-colors">
+                  Life Insurance
+                </Link>
+              </li>
+              <li>
+                <Link href="/insurance/commercial" className="text-gray-400 hover:text-white text-sm transition-colors">
                   Commercial Insurance
                 </Link>
               </li>
               <li>
-                <Link href="#contact" className="text-gray-400 hover:text-white text-sm transition-colors">
-                  Life Insurance
+                <Link href="/insurance-carriers" className="text-gray-400 hover:text-white text-sm transition-colors">
+                  Insurance Carriers
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Company */}
+          {/* Customer Service */}
           <div>
-            <h4 className="font-semibold mb-4">Company</h4>
+            <h4 className="font-semibold mb-4">Customer Service</h4>
             <ul className="space-y-3">
               <li>
-                <Link href="#about" className="text-gray-400 hover:text-white text-sm transition-colors">
-                  About Us
+                <Link href="/report-a-claim" className="text-gray-400 hover:text-white text-sm transition-colors">
+                  Report a Claim
                 </Link>
               </li>
               <li>
-                <Link href="#contact" className="text-gray-400 hover:text-white text-sm transition-colors">
-                  Contact
+                <Link href="/policy-changes" className="text-gray-400 hover:text-white text-sm transition-colors">
+                  Policy Changes
                 </Link>
               </li>
               <li>
-                <Link href="/quote" className="text-gray-400 hover:text-white text-sm transition-colors">
-                  Get a Quote
+                <Link href="/proof-of-insurance" className="text-gray-400 hover:text-white text-sm transition-colors">
+                  Proof of Insurance
                 </Link>
               </li>
               <li>
-                <Link href="#services" className="text-gray-400 hover:text-white text-sm transition-colors">
-                  Our Services
+                <Link href="/contact-my-carrier" className="text-gray-400 hover:text-white text-sm transition-colors">
+                  Contact My Carrier
+                </Link>
+              </li>
+              <li>
+                <Link href="/free-consultation" className="text-gray-400 hover:text-white text-sm transition-colors">
+                  Free Consultation
                 </Link>
               </li>
             </ul>
