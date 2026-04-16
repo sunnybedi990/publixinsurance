@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --primary: #2563eb;
-  --primary-dark: #1d4ed8;
+  --primary: #075496;
+  --primary-dark: #053d6e;
   --secondary: #0f172a;
   --accent: #10b981;
 }
@@ -13,6 +13,20 @@
   --color-secondary: var(--secondary);
   --color-accent: var(--accent);
   --font-sans: var(--font-inter);
+}
+
+@theme {
+  --color-blue-50: #e8f1fa;
+  --color-blue-100: #c8ddf2;
+  --color-blue-200: #9cc2e8;
+  --color-blue-300: #6da4d9;
+  --color-blue-400: #3d86c9;
+  --color-blue-500: #0a6ab8;
+  --color-blue-600: #075496;
+  --color-blue-700: #053d6e;
+  --color-blue-800: #042d52;
+  --color-blue-900: #031d36;
+  --color-blue-950: #01101e;
 }
 
 body {

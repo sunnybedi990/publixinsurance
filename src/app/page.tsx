@@ -1,5 +1,7 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Phone, Mail, MapPin, Clock, Shield, Users, Award, CheckCircle, Car, Home, Building2, Heart, Umbrella, Key } from "lucide-react";
+import { carriers as allCarriers } from "@/data/carriers";
 
 export default function HomePage() {
   const services = [
@@ -41,11 +43,7 @@ export default function HomePage() {
     },
   ];
 
-  const carriers = [
-    "Progressive", "Travelers", "Safeco", "National General", "Foremost",
-    "Bristol West", "Dairyland", "Kemper", "Mercury", "MetLife",
-    "Nationwide", "The Hartford", "Liberty Mutual", "Allstate"
-  ];
+  const featuredCarriers = allCarriers.filter((c) => c.logo);
 
   return (
     <div className="min-h-screen">
@@ -53,9 +51,9 @@ export default function HomePage() {
       <section className="relative text-white pt-28 pb-20">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/images/hero-background.jpg')" }}
+          style={{ backgroundImage: "url('/images/business-meeting.jpg')" }}
         />
-        <div className="absolute inset-0 bg-blue-900/50"></div>
+        <div className="absolute inset-0 bg-blue-900/70"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
           <div className="max-w-3xl">
             <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
@@ -137,13 +135,15 @@ export default function HomePage() {
               <Link
                 key={index}
                 href={service.href}
-                className="block bg-white border-2 border-gray-200 rounded-lg p-6 hover:border-blue-500 hover:shadow-md transition-all group"
+                className="group bg-white rounded-2xl p-8 text-center border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
               >
-                <service.icon className="w-12 h-12 text-blue-600 mb-4" />
-                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-600">
+                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:bg-blue-600 transition-colors duration-300">
+                  <service.icon className="w-8 h-8 text-blue-600 group-hover:text-white transition-colors duration-300" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">
                   {service.title}
                 </h3>
-                <p className="text-gray-600">{service.description}</p>
+                <p className="text-gray-500 text-sm leading-relaxed">{service.description}</p>
               </Link>
             ))}
           </div>
@@ -234,19 +234,27 @@ export default function HomePage() {
               We represent top-rated insurance companies to bring you the best coverage options.
             </p>
           </div>
-          <div className="flex flex-wrap justify-center gap-4">
-            {carriers.map((carrier, index) => (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-4">
+            {featuredCarriers.map((carrier) => (
               <div
-                key={index}
-                className="bg-gray-100 px-6 py-3 rounded-lg text-gray-700 font-medium border border-gray-200"
+                key={carrier.name}
+                className="bg-white border border-gray-100 rounded-xl p-4 flex items-center justify-center h-20 shadow-sm hover:shadow-md transition-shadow"
               >
-                {carrier}
+                <Image
+                  src={carrier.logo!}
+                  alt={carrier.name}
+                  width={100}
+                  height={50}
+                  className="max-h-10 w-auto object-contain grayscale hover:grayscale-0 transition-all"
+                />
               </div>
             ))}
           </div>
-          <p className="text-center text-gray-500 text-sm mt-6">
-            And many more carriers for specialized coverage needs.
-          </p>
+          <div className="text-center mt-8">
+            <Link href="/insurance-carriers" className="text-blue-600 font-semibold hover:underline">
+              View all insurance carriers →
+            </Link>
+          </div>
         </div>
       </section>
 

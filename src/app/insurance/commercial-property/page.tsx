@@ -58,7 +58,7 @@ export default function CommercialPropertyPage() {
       <section className="relative text-white py-20">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/images/hero-commercial-auto.jpg')" }}
+          style={{ backgroundImage: "url('/images/page-commercial.jpg')" }}
         />
         <div className="absolute inset-0 bg-gray-900/40"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
