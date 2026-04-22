@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Paperclip, Building2, User, MapPin } from "lucide-react";
 import ServiceForm, { FormField, inputClass } from "@/components/ServiceForm";
+import TbdFormField from "@/components/TbdFormField";
 
 export default function ExoticSnackGuysPage() {
   return (
@@ -71,10 +72,10 @@ export default function ExoticSnackGuysPage() {
               </h3>
               <div className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
-                  <FormField label="Name of Business" required>
+                  <TbdFormField label="Name of Business" required>
                     <input name="name_of_business" type="text" required className={inputClass} placeholder="Exotic Snack Guys — [Store Name]" />
-                  </FormField>
-                  <FormField label="FEIN (Federal EIN)" required>
+                  </TbdFormField>
+                  <TbdFormField label="FEIN (Federal EIN)" required>
                     <input
                       name="fein_federal_ein"
                       type="text"
@@ -85,11 +86,11 @@ export default function ExoticSnackGuysPage() {
                       className={inputClass}
                       placeholder="XX-XXXXXXX"
                     />
-                  </FormField>
+                  </TbdFormField>
                 </div>
-                <FormField label="Square Footage" required>
-                  <input name="square_footage" type="number" required min={0} className={inputClass} placeholder="e.g. 2400" />
-                </FormField>
+                <TbdFormField label="Square Footage" required>
+                  <input name="square_footage" type="text" required className={inputClass} placeholder="e.g. 2400" />
+                </TbdFormField>
               </div>
             </div>
 
@@ -100,12 +101,12 @@ export default function ExoticSnackGuysPage() {
                 Addresses
               </h3>
               <div className="space-y-6">
-                <FormField label="Location Address (with Unit #)" required>
+                <TbdFormField label="Location Address (with Unit #)" required>
                   <input name="location_address" type="text" required className={inputClass} placeholder="123 Main St, Unit 4B, City, State ZIP" />
-                </FormField>
-                <FormField label="Mailing Address" required>
+                </TbdFormField>
+                <TbdFormField label="Mailing Address" required>
                   <input name="mailing_address" type="text" required className={inputClass} placeholder="If same as above, write 'Same'" />
-                </FormField>
+                </TbdFormField>
               </div>
             </div>
 
@@ -117,16 +118,16 @@ export default function ExoticSnackGuysPage() {
               </h3>
               <div className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
-                  <FormField label="Owner Name" required>
+                  <TbdFormField label="Owner Name" required>
                     <input name="owner_name" type="text" required className={inputClass} placeholder="First and last name" />
-                  </FormField>
-                  <FormField label="Owner Date of Birth" required>
-                    <input name="owner_date_of_birth" type="date" required className={inputClass} />
-                  </FormField>
+                  </TbdFormField>
+                  <TbdFormField label="Owner Date of Birth" required>
+                    <input name="owner_date_of_birth" type="text" required className={inputClass} placeholder="MM/DD/YYYY" />
+                  </TbdFormField>
                 </div>
-                <FormField label="Owner Home Address" required>
+                <TbdFormField label="Owner Home Address" required>
                   <input name="owner_home_address" type="text" required className={inputClass} placeholder="Street, City, State ZIP" />
-                </FormField>
+                </TbdFormField>
                 <div className="grid md:grid-cols-2 gap-6">
                   <FormField label="Email" required>
                     <input name="email" type="email" required className={inputClass} placeholder="owner@example.com" />
