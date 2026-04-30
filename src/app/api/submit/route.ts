@@ -13,6 +13,34 @@ const RECIPIENTS = (process.env.MAIL_RECIPIENTS || "alamba@publixinsurance.com,b
   .map((e) => e.trim())
   .filter(Boolean);
 
+const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY;
+
+async function verifyTurnstile(token: string, ip: string | null): Promise<boolean> {
+  if (!TURNSTILE_SECRET_KEY) {
+    console.error("TURNSTILE_SECRET_KEY is not configured");
+    return false;
+  }
+  if (!token) return false;
+
+  const body = new URLSearchParams({ secret: TURNSTILE_SECRET_KEY, response: token });
+  if (ip) body.append("remoteip", ip);
+
+  try {
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body,
+    });
+    const data = (await res.json()) as { success: boolean; "error-codes"?: string[] };
+    if (!data.success) {
+      console.warn("Turnstile verification failed:", data["error-codes"]);
+    }
+    return data.success;
+  } catch (err) {
+    console.error("Turnstile verification request failed:", err);
+    return false;
+  }
+}
+
 function getGraphClient() {
   const credential = new ClientSecretCredential(TENANT_ID, CLIENT_ID, CLIENT_SECRET);
   const authProvider = new TokenCredentialAuthenticationProvider(credential, {
@@ -97,6 +125,16 @@ const confirmationContent: Record<string, { subject: string; heading: string; bo
     heading: "Thanks for Reaching Out",
     body: "We've received your message and a member of our team will get back to you within 24 hours. If your matter is urgent, please call us directly.",
   },
+  "Residential Quote Request": {
+    subject: "Quote Request Received — Publix Insurance",
+    heading: "We're Working on Your Quote",
+    body: "Thank you for requesting a quote. One of our licensed agents will review your information and reach out within one business day with competitive options from our carriers. If you need it sooner, give us a call.",
+  },
+  "Commercial Quote Request": {
+    subject: "Commercial Quote Request Received — Publix Insurance",
+    heading: "We're Reviewing Your Business Details",
+    body: "Thank you for your commercial insurance inquiry. One of our commercial specialists will review your information and contact you within one business day with options for your business.",
+  },
 };
 
 const defaultConfirmation = {
@@ -153,6 +191,8 @@ function findCustomerName(fields: FormField[]): string {
     "name",
     "owner_name",
     "name_of_business",
+    "contactName",
+    "first_name",
   ];
   for (const key of nameKeys) {
     const match = fields.find((f) => f.label === key);
@@ -166,17 +206,23 @@ function findCustomerName(fields: FormField[]): string {
 export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get("content-type") || "";
+    const clientIp =
+      req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      null;
 
     let formType = "Website Form Submission";
     let fields: FormField[] = [];
+    let turnstileToken = "";
     const attachments: { name: string; contentType: string; contentBytes: string }[] = [];
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       formType = (formData.get("_formType") as string) || formType;
+      turnstileToken = (formData.get("cf-turnstile-response") as string) || "";
 
       for (const [key, value] of formData.entries()) {
-        if (key.startsWith("_")) continue;
+        if (key.startsWith("_") || key === "cf-turnstile-response") continue;
 
         if (value instanceof File && value.size > 0) {
           const buffer = Buffer.from(await value.arrayBuffer());
@@ -193,10 +239,16 @@ export async function POST(req: NextRequest) {
     } else {
       const body = await req.json();
       formType = body._formType || formType;
+      turnstileToken = body["cf-turnstile-response"] || "";
       fields = Object.entries(body)
-        .filter(([k]) => !k.startsWith("_"))
+        .filter(([k]) => !k.startsWith("_") && k !== "cf-turnstile-response")
         .filter(([, v]) => typeof v === "string" && (v as string).trim())
         .map(([k, v]) => ({ label: k, value: v as string }));
+    }
+
+    const verified = await verifyTurnstile(turnstileToken, clientIp);
+    if (!verified) {
+      return NextResponse.json({ error: "Verification failed" }, { status: 403 });
     }
 
     if (fields.length === 0) {

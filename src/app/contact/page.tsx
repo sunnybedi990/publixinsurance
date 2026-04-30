@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle } from "lucide-react";
+import TurnstileWidget from "@/components/TurnstileWidget";
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -13,14 +14,26 @@ export default function ContactPage() {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+
+  const handleToken = useCallback((token: string) => setTurnstileToken(token), []);
+  const handleExpire = useCallback(() => setTurnstileToken(""), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!turnstileToken) {
+      alert("Please complete the verification challenge.");
+      return;
+    }
     try {
       const res = await fetch("/api/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ _formType: "Contact Us", ...formData }),
+        body: JSON.stringify({
+          _formType: "Contact Us",
+          "cf-turnstile-response": turnstileToken,
+          ...formData,
+        }),
       });
       if (!res.ok) throw new Error("Submit failed");
       setSubmitted(true);
@@ -199,9 +212,11 @@ export default function ContactPage() {
                         placeholder="How can we help you?"
                       />
                     </div>
+                    <TurnstileWidget onToken={handleToken} onExpire={handleExpire} />
                     <button
                       type="submit"
-                      className="w-full md:w-auto flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-4 rounded-xl font-semibold hover:bg-blue-700 transition-all"
+                      disabled={!turnstileToken}
+                      className="w-full md:w-auto flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-4 rounded-xl font-semibold hover:bg-blue-700 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <Send size={20} />
                       Send Message

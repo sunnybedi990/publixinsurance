@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, ReactNode, useRef, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useRef, useState } from "react";
 import { CheckCircle, Lock, Send, Loader2, AlertCircle } from "lucide-react";
+import TurnstileWidget from "./TurnstileWidget";
 
 type Props = {
   title: string;
@@ -22,10 +23,18 @@ export default function ServiceForm({
   children,
 }: Props) {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [turnstileToken, setTurnstileToken] = useState<string>("");
   const formRef = useRef<HTMLFormElement>(null);
+
+  const handleToken = useCallback((token: string) => setTurnstileToken(token), []);
+  const handleExpire = useCallback(() => setTurnstileToken(""), []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!turnstileToken) {
+      setStatus("error");
+      return;
+    }
     setStatus("sending");
 
     try {
@@ -35,10 +44,14 @@ export default function ServiceForm({
       if (hasFiles) {
         const fd = new FormData(form);
         fd.append("_formType", formType);
+        fd.append("cf-turnstile-response", turnstileToken);
         res = await fetch("/api/submit", { method: "POST", body: fd });
       } else {
         const fd = new FormData(form);
-        const data: Record<string, string> = { _formType: formType };
+        const data: Record<string, string> = {
+          _formType: formType,
+          "cf-turnstile-response": turnstileToken,
+        };
         fd.forEach((v, k) => {
           if (typeof v === "string") data[k] = v;
         });
@@ -76,6 +89,8 @@ export default function ServiceForm({
             </div>
           )}
 
+          <TurnstileWidget onToken={handleToken} onExpire={handleExpire} />
+
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <Lock size={14} />
             <span>Your information is secure.</span>
@@ -83,7 +98,7 @@ export default function ServiceForm({
           <div className="flex flex-wrap gap-3">
             <button
               type="submit"
-              disabled={status === "sending"}
+              disabled={status === "sending" || !turnstileToken}
               className="flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {status === "sending" ? (

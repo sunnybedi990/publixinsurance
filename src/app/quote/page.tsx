@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Car, Home, Package, Plus, Trash2, Download, Copy, Mail, Check } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Car, Home, Package, Plus, Trash2, Download, Copy, Mail, Check, AlertCircle } from "lucide-react";
+import TurnstileWidget from "@/components/TurnstileWidget";
 
 type QuoteType = "auto" | "home" | "combined";
 
@@ -86,6 +87,12 @@ export default function QuotePage() {
   const [activeXmlTab, setActiveXmlTab] = useState<"auto" | "home">("auto");
   const [copied, setCopied] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
+
+  const handleToken = useCallback((token: string) => setTurnstileToken(token), []);
+  const handleExpire = useCallback(() => setTurnstileToken(""), []);
 
   // Applicant State
   const [applicant, setApplicant] = useState({
@@ -713,20 +720,61 @@ export default function QuotePage() {
     return xml;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (quoteType === "auto") {
-      setGeneratedXml({ auto: generateAutoXml(), home: "" });
-      setActiveXmlTab("auto");
-    } else if (quoteType === "home") {
-      setGeneratedXml({ auto: "", home: generateHomeXml() });
-      setActiveXmlTab("home");
-    } else {
-      setGeneratedXml({ auto: generateAutoXml(), home: generateHomeXml() });
-      setActiveXmlTab("auto");
+    if (!turnstileToken) {
+      setSubmitError(true);
+      return;
     }
-    setShowModal(true);
+    setSubmitError(false);
+    setSubmitting(true);
+
+    const autoXml = quoteType === "home" ? "" : generateAutoXml();
+    const homeXml = quoteType === "auto" ? "" : generateHomeXml();
+
+    try {
+      const fd = new FormData();
+      fd.append("_formType", "Residential Quote Request");
+      fd.append("cf-turnstile-response", turnstileToken);
+      fd.append("quote_type", quoteType);
+      fd.append("first_name", applicant.firstName);
+      fd.append("last_name", applicant.lastName);
+      fd.append("email_address", address.email);
+      fd.append("mobile_phone", address.mobilePhone);
+      if (address.homePhone) fd.append("home_phone", address.homePhone);
+      const streetLine = [address.streetNumber, address.streetName, address.unitNumber]
+        .filter(Boolean)
+        .join(" ");
+      const zipLine = [address.zip5, address.zip4].filter(Boolean).join("-");
+      fd.append("address", `${streetLine}, ${address.city}, ${address.state} ${zipLine}`.trim());
+      fd.append("drivers_count", String(drivers.length));
+      fd.append("vehicles_count", String(vehicles.length));
+
+      const ts = Date.now();
+      if (autoXml) {
+        fd.append(
+          "auto_xml",
+          new File([autoXml], `auto_${ts}.xml`, { type: "application/xml" })
+        );
+      }
+      if (homeXml) {
+        fd.append(
+          "home_xml",
+          new File([homeXml], `home_${ts}.xml`, { type: "application/xml" })
+        );
+      }
+
+      const res = await fetch("/api/submit", { method: "POST", body: fd });
+      if (!res.ok) throw new Error("Submit failed");
+
+      setGeneratedXml({ auto: autoXml, home: homeXml });
+      setActiveXmlTab(quoteType === "home" ? "home" : "auto");
+      setShowModal(true);
+    } catch {
+      setSubmitError(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const downloadXml = (type: "auto" | "home" | "both") => {
@@ -1839,12 +1887,22 @@ export default function QuotePage() {
           )}
 
           {/* Submit Button */}
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-4">
+            <TurnstileWidget onToken={handleToken} onExpire={handleExpire} />
+            {submitError && (
+              <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+                <AlertCircle size={18} />
+                {turnstileToken
+                  ? "Something went wrong. Please try again or call us at (630) 550-0150."
+                  : "Please complete the verification challenge."}
+              </div>
+            )}
             <button
               type="submit"
-              className="bg-blue-600 text-white px-12 py-4 rounded-xl font-semibold text-lg hover:bg-blue-700 transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              disabled={submitting || !turnstileToken}
+              className="bg-blue-600 text-white px-12 py-4 rounded-xl font-semibold text-lg hover:bg-blue-700 transition-all hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
             >
-              Generate Quote
+              {submitting ? "Sending…" : "Generate Quote"}
             </button>
           </div>
         </form>

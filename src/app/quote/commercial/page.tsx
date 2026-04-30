@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
-import { Building2, Phone, Upload, X, CheckCircle, FileText } from "lucide-react";
+import { Building2, Phone, Upload, X, CheckCircle, FileText, AlertCircle } from "lucide-react";
+import TurnstileWidget from "@/components/TurnstileWidget";
 
 export default function CommercialQuotePage() {
   const [formData, setFormData] = useState({
@@ -40,6 +41,12 @@ export default function CommercialQuotePage() {
   const [files, setFiles] = useState<File[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
+
+  const handleToken = useCallback((token: string) => setTurnstileToken(token), []);
+  const handleExpire = useCallback(() => setTurnstileToken(""), []);
 
   const coverageOptions = [
     { id: "bop", label: "Business Owners Policy (BOP)", description: "Bundled general liability + property coverage" },
@@ -106,12 +113,38 @@ export default function CommercialQuotePage() {
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle form submission - in production, this would send to an API
-    console.log("Form data:", formData);
-    console.log("Files:", files);
-    setSubmitted(true);
+    if (!turnstileToken) {
+      setSubmitError(true);
+      return;
+    }
+    setSubmitError(false);
+    setSubmitting(true);
+
+    try {
+      const fd = new FormData();
+      fd.append("_formType", "Commercial Quote Request");
+      fd.append("cf-turnstile-response", turnstileToken);
+
+      Object.entries(formData).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          if (value.length) fd.append(key, value.join(", "));
+        } else if (value) {
+          fd.append(key, value);
+        }
+      });
+
+      files.forEach((file) => fd.append("attachments", file));
+
+      const res = await fetch("/api/submit", { method: "POST", body: fd });
+      if (!res.ok) throw new Error("Submit failed");
+      setSubmitted(true);
+    } catch {
+      setSubmitError(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -539,27 +572,39 @@ export default function CommercialQuotePage() {
 
             {/* Submit */}
             <div className="bg-blue-50 rounded-2xl p-8 border border-blue-100">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
                 <div>
                   <h3 className="text-lg font-bold text-gray-900 mb-1">Ready to get your quote?</h3>
                   <p className="text-gray-600">
                     We&apos;ll review your information and contact you within 1 business day.
                   </p>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-4">
-                  <button
-                    type="submit"
-                    className="bg-blue-600 text-white px-8 py-4 rounded-xl font-semibold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
-                  >
-                    Submit Quote Request
-                  </button>
-                  <a
-                    href="tel:6305500150"
-                    className="border-2 border-blue-600 text-blue-600 px-8 py-4 rounded-xl font-semibold hover:bg-blue-50 transition-all flex items-center justify-center gap-2"
-                  >
-                    <Phone size={20} />
-                    Call Us
-                  </a>
+                <div className="flex flex-col gap-4">
+                  <TurnstileWidget onToken={handleToken} onExpire={handleExpire} />
+                  {submitError && (
+                    <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+                      <AlertCircle size={18} />
+                      {turnstileToken
+                        ? "Something went wrong. Please try again or call us at (630) 550-0150."
+                        : "Please complete the verification challenge."}
+                    </div>
+                  )}
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <button
+                      type="submit"
+                      disabled={submitting || !turnstileToken}
+                      className="bg-blue-600 text-white px-8 py-4 rounded-xl font-semibold hover:bg-blue-700 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {submitting ? "Sending…" : "Submit Quote Request"}
+                    </button>
+                    <a
+                      href="tel:6305500150"
+                      className="border-2 border-blue-600 text-blue-600 px-8 py-4 rounded-xl font-semibold hover:bg-blue-50 transition-all flex items-center justify-center gap-2"
+                    >
+                      <Phone size={20} />
+                      Call Us
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
